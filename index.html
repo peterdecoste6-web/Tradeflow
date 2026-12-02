@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#090d16" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="TradeFlow" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <title>TradeFlow Pro | Interactive Trade Tracker & Journal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            slate: {
+              850: '#151e2e',
+              900: '#0f172a',
+              950: '#090d16',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap');
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #475569;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
+
+  <!-- Top Navbar -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="max-w-[1440px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-bold tracking-tight text-white flex items-center gap-2">
+            TradeFlow <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">PRO</span>
+          </h1>
+          <p class="text-xs text-slate-400 hidden sm:block">Execution Ledger &amp; Performance Analytics</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3">
+        <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span class="hidden md:inline">Import CSV</span>
+          <input type="file" id="csvImportInput" accept=".csv" class="hidden" />
+        </label>
+
+        <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 text-slate-300 border border-slate-700/80 transition">
+          <svg class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+          </svg>
+          <span class="hidden md:inline">Export CSV</span>
+        </button>
+
+        <button onclick="openTradeModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-600/20 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M12 4v16m8-8H4" />
+          </svg>
+          <span>Log Trade</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Quick Entry Bar -->
+    <section class="bg-slate-900/80 border border-slate-800 rounded-xl p-4 shadow-sm">
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+          Quick Trade Entry
+        </h2>
+        <span class="text-xs text-slate-500">Leave Sell Price blank for active Open positions</span>
+      </div>
+      <form id="quickTradeForm" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3 items-end">
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Ticker / Symbol *</label>
+          <input type="text" id="qTicker" required placeholder="e.g. SOXL, AAPL" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white uppercase font-mono-num focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Side</label>
+          <select id="qSide" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500">
+            <option value="LONG">LONG (Buy)</option>
+            <option value="SHORT">SHORT (Sell)</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Shares / Qty *</label>
+          <input type="number" id="qQty" step="any" min="0.0001" required placeholder="100" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Bought At ($) *</label>
+          <input type="number" id="qEntry" step="any" min="0" required placeholder="24.50" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Sold At ($)</label>
+          <input type="number" id="qExit" step="any" min="0" placeholder="Optional" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div>
+          <label class="block text-[11px] font-medium text-slate-400 mb-1">Setup / Strategy</label>
+          <input type="text" id="qStrategy" placeholder="e.g. 2H Momentum" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-sm text-white focus:outline-none focus:border-emerald-500" />
+        </div>
+        <button type="submit" class="col-span-2 sm:col-span-4 lg:col-span-1 w-full py-2 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold transition shadow-md shadow-emerald-600/15">
+          + Add Trade
+        </button>
+      </form>
+    </section>
+
+    <!-- Primary KPI Cards -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+          <span>Total Net P&amp;L</span>
+          <span id="kpiGrossBadge" class="text-[11px] text-slate-500 font-mono-num">Gross: $0.00</span>
+        </div>
+        <div id="kpiNetPnl" class="text-2xl sm:text-3xl font-bold font-mono-num text-white">$0.00</div>
+        <div id="kpiFeesSub" class="text-xs text-slate-500 mt-1 font-mono-num">Fees paid: $0.00</div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+          <span>Win Rate</span>
+          <span id="kpiRecord" class="text-[11px] text-slate-400 font-mono-num">0W - 0L</span>
+        </div>
+        <div id="kpiWinRate" class="text-2xl sm:text-3xl font-bold font-mono-num text-white">0.0%</div>
+        <div id="kpiClosedCount" class="text-xs text-slate-500 mt-1">0 closed trades</div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+          <span>Profit Factor</span>
+          <span id="kpiExpectancyBadge" class="text-[11px] text-slate-400 font-mono-num">Exp: $0.00</span>
+        </div>
+        <div id="kpiProfitFactor" class="text-2xl sm:text-3xl font-bold font-mono-num text-white">0.00</div>
+        <div id="kpiAvgWinLoss" class="text-xs text-slate-500 mt-1 font-mono-num">Avg W: $0 | Avg L: $0</div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+          <span>Active Open Capital</span>
+          <span id="kpiOpenCount" class="text-[11px] px-2 py-0.5 rounded-full bg-amber-500/10 text-amber-400 border border-amber-500/20 font-mono-num">0 Open</span>
+        </div>
+        <div id="kpiOpenCapital" class="text-2xl sm:text-3xl font-bold font-mono-num text-white">$0.00</div>
+        <div id="kpiBestWorst" class="text-xs text-slate-500 mt-1 font-mono-num">Best: $0 | Worst: $0</div>
+      </div>
+    </section>
+
+    <!-- Interactive Charts -->
+    <section class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div class="lg:col-span-2 bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Cumulative Net P&amp;L (Equity Curve)</h3>
+            <p class="text-xs text-slate-400">Chronological progression across closed trades (oldest to newest)</p>
+          </div>
+          <span id="equityEndBadge" class="text-xs font-mono-num px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 text-slate-300">$0.00</span>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="equityChart"></canvas>
+        </div>
+      </div>
+
+      <div class="bg-slate-900/90 border border-slate-800 rounded-xl p-4 flex flex-col">
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div>
+            <h3 class="text-sm font-semibold text-white">Breakdown</h3>
+            <p class="text-xs text-slate-400">Performance distribution</p>
+          </div>
+          <select id="breakdownMode" onchange="renderCharts()" class="px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-emerald-500">
+            <option value="ticker">By Ticker</option>
+            <option value="strategy">By Strategy</option>
+            <option value="outcome">Win / Loss / Open</option>
+          </select>
+        </div>
+        <div class="relative h-64 w-full">
+          <canvas id="breakdownChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Trade Ledger Table -->
+    <section class="bg-slate-900/90 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2">
+          <h3 class="text-base font-semibold text-white">Trade Ledger</h3>
+          <span id="ledgerCountBadge" class="text-xs font-mono-num px-2 py-0.5 rounded-full bg-slate-800 text-slate-300">0</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="relative">
+            <input type="text" id="searchInput" oninput="renderAll()" placeholder="Search ticker or strategy..." class="pl-8 pr-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-white focus:outline-none focus:border-emerald-500 w-44 sm:w-52" />
+            <svg class="w-3.5 h-3.5 text-slate-500 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+          </div>
+
+          <select id="statusFilter" onchange="renderAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-emerald-500">
+            <option value="ALL">All Status</option>
+            <option value="OPEN">Open Positions</option>
+            <option value="CLOSED">Closed Trades</option>
+            <option value="WIN">Winners Only</option>
+            <option value="LOSS">Losers Only</option>
+          </select>
+
+          <select id="sortFilter" onchange="renderAll()" class="px-2.5 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-300 focus:outline-none focus:border-emerald-500">
+            <option value="NEWEST">Newest First</option>
+            <option value="OLDEST">Oldest First</option>
+            <option value="HIGHEST_PNL">Highest P&amp;L</option>
+            <option value="LOWEST_PNL">Lowest P&amp;L</option>
+          </select>
+
+          <button onclick="clearAllTrades()" class="px-2.5 py-1.5 rounded-lg bg-rose-950/40 hover:bg-rose-900/50 border border-rose-900/50 text-xs text-rose-300 transition" title="Delete all trades">
+            Reset All
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800/80 bg-slate-950/50 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+              <th class="py-3 px-4">Date</th>
+              <th class="py-3 px-3">Ticker</th>
+              <th class="py-3 px-3">Side</th>
+              <th class="py-3 px-3 text-right">Shares</th>
+              <th class="py-3 px-3 text-right">Bought ($)</th>
+              <th class="py-3 px-3 text-right">Sold ($)</th>
+              <th class="py-3 px-3 text-right">Position Cost</th>
+              <th class="py-3 px-3 text-right">Net P&amp;L ($)</th>
+              <th class="py-3 px-3 text-right">Return (%)</th>
+              <th class="py-3 px-3">Strategy</th>
+              <th class="py-3 px-4 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="tradesTableBody" class="divide-y divide-slate-800/60 text-sm"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <!-- Full Trade Modal (Add / Edit) -->
+  <div id="tradeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-2xl w-full p-6 shadow-2xl my-8">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-4 mb-4">
+        <h3 id="modalTitle" class="text-lg font-bold text-white">Log New Trade</h3>
+        <button onclick="closeTradeModal()" class="text-slate-400 hover:text-white p-1">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <form id="fullTradeForm" class="space-y-4">
+        <input type="hidden" id="editTradeId" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Ticker / Symbol *</label>
+            <input type="text" id="mTicker" required placeholder="SOXL" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white uppercase font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Asset Class</label>
+            <select id="mAssetClass" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="ETF / Stock">ETF / Stock</option>
+              <option value="Options">Options</option>
+              <option value="Futures">Futures</option>
+              <option value="Crypto">Crypto</option>
+              <option value="Forex">Forex</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Direction *</label>
+            <select id="mSide" onchange="updateModalPreview()" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500">
+              <option value="LONG">LONG (Buy Low, Sell High)</option>
+              <option value="SHORT">SHORT (Sell High, Buy Low)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Shares / Qty *</label>
+            <input type="number" id="mQty" step="any" min="0.0001" required oninput="updateModalPreview()" placeholder="100" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Bought Price ($) *</label>
+            <input type="number" id="mEntry" step="any" min="0" required oninput="updateModalPreview()" placeholder="25.00" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Sold Price ($)</label>
+            <input type="number" id="mExit" step="any" min="0" oninput="updateModalPreview()" placeholder="Blank if Open" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Fees / Comm ($)</label>
+            <input type="number" id="mFees" step="any" min="0" value="0" oninput="updateModalPreview()" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Entry Date</label>
+            <input type="date" id="mEntryDate" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Exit Date</label>
+            <input type="date" id="mExitDate" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Stop Loss ($)</label>
+            <input type="number" id="mStopLoss" step="any" min="0" placeholder="Optional" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Take Profit ($)</label>
+            <input type="number" id="mTakeProfit" step="any" min="0" placeholder="Optional" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Strategy / Setup Tag</label>
+            <input type="text" id="mStrategy" placeholder="e.g. 2H RSI + Fast MACD, Breakout" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 flex items-center justify-between">
+            <div>
+              <div class="text-[11px] text-slate-400">Live Calculation Preview</div>
+              <div id="mPreviewCost" class="text-xs text-slate-300 font-mono-num">Cost: $0.00</div>
+            </div>
+            <div class="text-right">
+              <div id="mPreviewPnl" class="text-sm font-bold font-mono-num text-slate-400">OPEN</div>
+              <div id="mPreviewPct" class="text-xs font-mono-num text-slate-500">--</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Trade Notes &amp; Execution Review</label>
+          <textarea id="mNotes" rows="3" placeholder="Why did you enter? Did you follow your stop loss and exit rules?" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+        </div>
+
+        <div class="flex justify-end gap-3 pt-2 border-t border-slate-800">
+          <button type="button" onclick="closeTradeModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-sm font-medium text-slate-300 transition">Cancel</button>
+          <button type="submit" class="px-5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white shadow-lg shadow-emerald-600/20 transition">Save Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Quick Close Position Modal -->
+  <div id="closePosModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+      <h3 class="text-lg font-bold text-white mb-1">Close Open Position</h3>
+      <p id="closePosSubtitle" class="text-xs text-slate-400 mb-4">Enter your exit price to finalize P&amp;L</p>
+      <form id="closePosForm" class="space-y-4">
+        <input type="hidden" id="closePosId" />
+        <div>
+          <label class="block text-xs font-medium text-slate-300 mb-1">Sold / Exit Price ($) *</label>
+          <input type="number" id="closePosExit" step="any" min="0" required class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Exit Date</label>
+            <input type="date" id="closePosDate" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white focus:outline-none focus:border-emerald-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-medium text-slate-300 mb-1">Additional Fees ($)</label>
+            <input type="number" id="closePosFees" step="any" min="0" value="0" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-sm text-white font-mono-num focus:outline-none focus:border-emerald-500" />
+          </div>
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="hideClosePosModal()" class="px-4 py-2 rounded-lg bg-slate-800 text-sm text-slate-300">Cancel</button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-sm font-semibold text-white">Close Trade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Notes Viewer Modal -->
+  <div id="notesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl">
+      <div class="flex items-center justify-between mb-3">
+        <h3 id="notesModalTitle" class="text-base font-bold text-white">Trade Journal Notes</h3>
+        <button onclick="document.getElementById('notesModal').classList.add('hidden'); document.getElementById('notesModal').classList.remove('flex');" class="text-slate-400 hover:text-white">✕</button>
+      </div>
+      <div id="notesModalBody" class="text-sm text-slate-300 whitespace-pre-wrap bg-slate-950 border border-slate-800 rounded-xl p-4 min-h-[100px]"></div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'tradeflow_pro_trades_v1';
+    let trades = [];
+    let equityChartInstance = null;
+    let breakdownChartInstance = null;
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offset).toISOString().split('T')[0];
+    }
+
+    function loadTrades() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          trades = JSON.parse(raw);
+        } else {
+          // Starter sample trades so the dashboard looks immediately alive on first open
+          trades = [
+            {
+              id: 'sample-1',
+              ticker: 'SOXL',
+              assetClass: 'ETF / Stock',
+              side: 'LONG',
+              qty: 120,
+              entryPrice: 28.40,
+              exitPrice: 31.25,
+              fees: 0,
+              entryDate: '2026-11-10',
+              exitDate: '2026-11-14',
+              stopLoss: 26.70,
+              takeProfit: 32.00,
+              strategy: '2H RSI + Fast MACD',
+              notes: 'Clean bounce off oversold 2H RSI with fast MACD cross. Trailed stop to lock +10%.',
+              createdAt: 1731200000000
+            },
+            {
+              id: 'sample-2',
+              ticker: 'TQQQ',
+              assetClass: 'ETF / Stock',
+              side: 'LONG',
+              qty: 50,
+              entryPrice: 74.10,
+              exitPrice: 72.30,
+              fees: 0,
+              entryDate: '2026-11-18',
+              exitDate: '2026-11-19',
+              stopLoss: 72.30,
+              takeProfit: 78.50,
+              strategy: 'Momentum Breakout',
+              notes: 'Stopped out cleanly on morning pullback. Respected stop loss.',
+              createdAt: 1731900000000
+            },
+            {
+              id: 'sample-3',
+              ticker: 'SOXL',
+              assetClass: 'ETF / Stock',
+              side: 'LONG',
+              qty: 150,
+              entryPrice: 29.80,
+              exitPrice: 33.40,
+              fees: 0,
+              entryDate: '2026-11-23',
+              exitDate: '2026-11-27',
+              stopLoss: 28.00,
+              takeProfit: 33.50,
+              strategy: '2H RSI + Fast MACD',
+              notes: 'Strong semiconductor continuation move. Exited right near target.',
+              createdAt: 1732300000000
+            },
+            {
+              id: 'sample-4',
+              ticker: 'NVDA',
+              assetClass: 'ETF / Stock',
+              side: 'LONG',
+              qty: 20,
+              entryPrice: 142.50,
+              exitPrice: null,
+              fees: 0,
+              entryDate: getTodayISO(),
+              exitDate: '',
+              stopLoss: 135.00,
+              takeProfit: 155.00,
+              strategy: 'Swing Support',
+              notes: 'Active position holding above 20-day EMA.',
+              createdAt: Date.now()
+            }
+          ];
+          saveTrades();
+        }
+      } catch (e) {
+        trades = [];
+      }
+    }
+
+    function saveTrades() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(trades));
+    }
+
+    function computeTradeStats(t) {
+      const qty = Number(t.qty) || 0;
+      const entry = Number(t.entryPrice) || 0;
+      const exit = (t.exitPrice !== null && t.exitPrice !== '' && !isNaN(Number(t.exitPrice))) ? Number(t.exitPrice) : null;
+      const fees = Number(t.fees) || 0;
+      const costBasis = qty * entry;
+      const isClosed = exit !== null;
+
+      let grossPnl = 0;
+      let netPnl = 0;
+      let returnPct = 0;
+
+      if (isClosed) {
+        if (t.side === 'SHORT') {
+          grossPnl = (entry - exit) * qty;
+        } else {
+          grossPnl = (exit - entry) * qty;
+        }
+        netPnl = grossPnl - fees;
+        returnPct = costBasis > 0 ? (netPnl / costBasis) * 100 : 0;
+      }
+
+      return { isClosed, costBasis, grossPnl, netPnl, returnPct };
+    }
+
+    function fmtCurrency(val, showSign = false) {
+      const abs = Math.abs(val).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      if (val < 0) return `-$${abs}`;
+      if (showSign && val > 0) return `+$${abs}`;
+      return `$${abs}`;
+    }
+
+    // Quick Trade Submit
+    document.getElementById('quickTradeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const ticker = document.getElementById('qTicker').value.trim().toUpperCase();
+      const side = document.getElementById('qSide').value;
+      const qty = parseFloat(document.getElementById('qQty').value);
+      const entryPrice = parseFloat(document.getElementById('qEntry').value);
+      const exitRaw = document.getElementById('qExit').value;
+      const exitPrice = exitRaw !== '' ? parseFloat(exitRaw) : null;
+      const strategy = document.getElementById('qStrategy').value.trim() || 'General';
+      const today = getTodayISO();
+
+      if (!ticker || isNaN(qty) || isNaN(entryPrice)) return;
+
+      trades.unshift({
+        id: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        ticker,
+        assetClass: 'ETF / Stock',
+        side,
+        qty,
+        entryPrice,
+        exitPrice,
+        fees: 0,
+        entryDate: today,
+        exitDate: exitPrice !== null ? today : '',
+        stopLoss: null,
+        takeProfit: null,
+        strategy,
+        notes: '',
+        createdAt: Date.now()
+      });
+
+      saveTrades();
+      this.reset();
+      renderAll();
+    });
+
+    // Full Modal Controls
+    function openTradeModal(tradeId = null) {
+      const modal = document.getElementById('tradeModal');
+      const form = document.getElementById('fullTradeForm');
+      form.reset();
+      document.getElementById('editTradeId').value = '';
+      document.getElementById('modalTitle').textContent = 'Log New Trade';
+      document.getElementById('mEntryDate').value = getTodayISO();
+      document.getElementById('mFees').value = '0';
+
+      if (tradeId) {
+        const t = trades.find(x => x.id === tradeId);
+        if (t) {
+          document.getElementById('modalTitle').textContent = `Edit Trade — ${t.ticker}`;
+          document.getElementById('editTradeId').value = t.id;
+          document.getElementById('mTicker').value = t.ticker;
+          document.getElementById('mAssetClass').value = t.assetClass || 'ETF / Stock';
+          document.getElementById('mSide').value = t.side;
+          document.getElementById('mQty').value = t.qty;
+          document.getElementById('mEntry').value = t.entryPrice;
+          document.getElementById('mExit').value = t.exitPrice !== null ? t.exitPrice : '';
+          document.getElementById('mFees').value = t.fees || 0;
+          document.getElementById('mEntryDate').value = t.entryDate || getTodayISO();
+          document.getElementById('mExitDate').value = t.exitDate || '';
+          document.getElementById('mStopLoss').value = t.stopLoss || '';
+          document.getElementById('mTakeProfit').value = t.takeProfit || '';
+          document.getElementById('mStrategy').value = t.strategy || '';
+          document.getElementById('mNotes').value = t.notes || '';
+        }
+      }
+
+      updateModalPreview();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTradeModal() {
+      const modal = document.getElementById('tradeModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function updateModalPreview() {
+      const side = document.getElementById('mSide').value;
+      const qty = parseFloat(document.getElementById('mQty').value) || 0;
+      const entryPrice = parseFloat(document.getElementById('mEntry').value) || 0;
+      const exitRaw = document.getElementById('mExit').value;
+      const exitPrice = exitRaw !== '' ? parseFloat(exitRaw) : null;
+      const fees = parseFloat(document.getElementById('mFees').value) || 0;
+
+      const stats = computeTradeStats({ side, qty, entryPrice, exitPrice, fees });
+      document.getElementById('mPreviewCost').textContent = `Cost: ${fmtCurrency(stats.costBasis)}`;
+
+      const pnlEl = document.getElementById('mPreviewPnl');
+      const pctEl = document.getElementById('mPreviewPct');
+
+      if (!stats.isClosed) {
+        pnlEl.textContent = 'OPEN POSITION';
+        pnlEl.className = 'text-sm font-bold font-mono-num text-amber-400';
+        pctEl.textContent = '--';
+      } else {
+        pnlEl.textContent = fmtCurrency(stats.netPnl, true);
+        pnlEl.className = `text-sm font-bold font-mono-num ${stats.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+        pctEl.textContent = `${stats.returnPct >= 0 ? '+' : ''}${stats.returnPct.toFixed(2)}%`;
+      }
+    }
+
+    document.getElementById('fullTradeForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const editId = document.getElementById('editTradeId').value;
+      const exitRaw = document.getElementById('mExit').value;
+      const exitPrice = exitRaw !== '' ? parseFloat(exitRaw) : null;
+      const entryDate = document.getElementById('mEntryDate').value || getTodayISO();
+      let exitDate = document.getElementById('mExitDate').value;
+      if (exitPrice !== null && !exitDate) {
+        exitDate = getTodayISO();
+      }
+
+      const payload = {
+        ticker: document.getElementById('mTicker').value.trim().toUpperCase(),
+        assetClass: document.getElementById('mAssetClass').value,
+        side: document.getElementById('mSide').value,
+        qty: parseFloat(document.getElementById('mQty').value),
+        entryPrice: parseFloat(document.getElementById('mEntry').value),
+        exitPrice,
+        fees: parseFloat(document.getElementById('mFees').value) || 0,
+        entryDate,
+        exitDate: exitPrice !== null ? exitDate : '',
+        stopLoss: document.getElementById('mStopLoss').value !== '' ? parseFloat(document.getElementById('mStopLoss').value) : null,
+        takeProfit: document.getElementById('mTakeProfit').value !== '' ? parseFloat(document.getElementById('mTakeProfit').value) : null,
+        strategy: document.getElementById('mStrategy').value.trim() || 'General',
+        notes: document.getElementById('mNotes').value.trim()
+      };
+
+      if (editId) {
+        const idx = trades.findIndex(x => x.id === editId);
+        if (idx !== -1) {
+          trades[idx] = { ...trades[idx], ...payload };
+        }
+      } else {
+        trades.unshift({
+          id: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+          ...payload,
+          createdAt: Date.now()
+        });
+      }
+
+      saveTrades();
+      closeTradeModal();
+      renderAll();
+    });
+
+    // Quick Close Position Modal
+    function openClosePosModal(id) {
+      const t = trades.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('closePosId').value = id;
+      document.getElementById('closePosSubtitle').textContent = `${t.ticker} (${t.side} ${t.qty} shares @ ${fmtCurrency(t.entryPrice)})`;
+      document.getElementById('closePosExit').value = '';
+      document.getElementById('closePosDate').value = getTodayISO();
+      document.getElementById('closePosFees').value = '0';
+      const modal = document.getElementById('closePosModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function hideClosePosModal() {
+      const modal = document.getElementById('closePosModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    document.getElementById('closePosForm').addEventListener('submit', function(e) {
+      e.preventDefault();
+      const id = document.getElementById('closePosId').value;
+      const exitPrice = parseFloat(document.getElementById('closePosExit').value);
+      const exitDate = document.getElementById('closePosDate').value || getTodayISO();
+      const extraFees = parseFloat(document.getElementById('closePosFees').value) || 0;
+
+      const idx = trades.findIndex(x => x.id === id);
+      if (idx !== -1 && !isNaN(exitPrice)) {
+        trades[idx].exitPrice = exitPrice;
+        trades[idx].exitDate = exitDate;
+        trades[idx].fees = (Number(trades[idx].fees) || 0) + extraFees;
+        saveTrades();
+        renderAll();
+      }
+      hideClosePosModal();
+    });
+
+    function deleteTrade(id) {
+      if (!confirm('Delete this trade from your ledger?')) return;
+      trades = trades.filter(x => x.id !== id);
+      saveTrades();
+      renderAll();
+    }
+
+    function clearAllTrades() {
+      if (!confirm('Are you sure you want to delete ALL trades? Consider exporting a CSV backup first.')) return;
+      trades = [];
+      saveTrades();
+      renderAll();
+    }
+
+    function viewNotes(id) {
+      const t = trades.find(x => x.id === id);
+      if (!t) return;
+      document.getElementById('notesModalTitle').textContent = `${t.ticker} — Journal Notes (${t.entryDate})`;
+      document.getElementById('notesModalBody').textContent = t.notes || 'No journal notes recorded for this trade.';
+      const modal = document.getElementById('notesModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    // KPI Calculations
+    function renderKPIs() {
+      let totalNet = 0;
+      let totalGross = 0;
+      let totalFees = 0;
+      let wins = 0;
+      let losses = 0;
+      let grossProfit = 0;
+      let grossLoss = 0;
+      let bestTrade = null;
+      let worstTrade = null;
+      let openCapital = 0;
+      let openCount = 0;
+
+      trades.forEach(t => {
+        const s = computeTradeStats(t);
+        totalFees += (Number(t.fees) || 0);
+        if (s.isClosed) {
+          totalGross += s.grossPnl;
+          totalNet += s.netPnl;
+          if (s.netPnl > 0) {
+            wins++;
+            grossProfit += s.netPnl;
+          } else if (s.netPnl < 0) {
+            losses++;
+            grossLoss += Math.abs(s.netPnl);
+          }
+          if (bestTrade === null || s.netPnl > bestTrade) bestTrade = s.netPnl;
+          if (worstTrade === null || s.netPnl < worstTrade) worstTrade = s.netPnl;
+        } else {
+          openCount++;
+          openCapital += s.costBasis;
+        }
+      });
+
+      const closedCount = wins + losses + trades.filter(t => computeTradeStats(t).isClosed && computeTradeStats(t).netPnl === 0).length;
+      const winRate = closedCount > 0 ? (wins / closedCount) * 100 : 0;
+      const profitFactor = grossLoss > 0 ? (grossProfit / grossLoss) : (grossProfit > 0 ? Infinity : 0);
+      const expectancy = closedCount > 0 ? (totalNet / closedCount) : 0;
+      const avgWin = wins > 0 ? (grossProfit / wins) : 0;
+      const avgLoss = losses > 0 ? (grossLoss / losses) : 0;
+
+      const netEl = document.getElementById('kpiNetPnl');
+      netEl.textContent = fmtCurrency(totalNet, true);
+      netEl.className = `text-2xl sm:text-3xl font-bold font-mono-num ${totalNet > 0 ? 'text-emerald-400' : totalNet < 0 ? 'text-rose-400' : 'text-white'}`;
+      document.getElementById('kpiGrossBadge').textContent = `Gross: ${fmtCurrency(totalGross, true)}`;
+      document.getElementById('kpiFeesSub').textContent = `Fees paid: ${fmtCurrency(totalFees)}`;
+
+      document.getElementById('kpiWinRate').textContent = `${winRate.toFixed(1)}%`;
+      document.getElementById('kpiRecord').textContent = `${wins}W - ${losses}L`;
+      document.getElementById('kpiClosedCount').textContent = `${closedCount} closed trade${closedCount === 1 ? '' : 's'}`;
+
+      document.getElementById('kpiProfitFactor').textContent = profitFactor === Infinity ? '∞' : profitFactor.toFixed(2);
+      document.getElementById('kpiExpectancyBadge').textContent = `Exp: ${fmtCurrency(expectancy, true)}`;
+      document.getElementById('kpiAvgWinLoss').textContent = `Avg W: ${fmtCurrency(avgWin)} | Avg L: -${fmtCurrency(avgLoss)}`;
+
+      document.getElementById('kpiOpenCount').textContent = `${openCount} Open`;
+      document.getElementById('kpiOpenCapital').textContent = fmtCurrency(openCapital);
+      document.getElementById('kpiBestWorst').textContent = `Best: ${bestTrade !== null ? fmtCurrency(bestTrade, true) : '$0'} | Worst: ${worstTrade !== null ? fmtCurrency(worstTrade, true) : '$0'}`;
+    }
+
+    // Charts
+    function renderCharts() {
+      // Chronological order (oldest to newest) so each new trade adds progressively left-to-right
+      const closedChronological = trades
+        .filter(t => computeTradeStats(t).isClosed)
+        .sort((a, b) => {
+          const da = a.exitDate || a.entryDate || '';
+          const db = b.exitDate || b.entryDate || '';
+          if (da !== db) return da.localeCompare(db);
+          return (a.createdAt || 0) - (b.createdAt || 0);
+        });
+
+      const eqLabels = ['Start'];
+      const eqValues = [0];
+      const eqMeta = [null];
+      let running = 0;
+
+      closedChronological.forEach((t, i) => {
+        const s = computeTradeStats(t);
+        running += s.netPnl;
+        eqLabels.push(`#${i + 1} ${t.ticker}`);
+        eqValues.push(Number(running.toFixed(2)));
+        eqMeta.push({ trade: t, stats: s });
+      });
+
+      const endBadge = document.getElementById('equityEndBadge');
+      endBadge.textContent = fmtCurrency(running, true);
+      endBadge.className = `text-xs font-mono-num px-2.5 py-1 rounded-md bg-slate-950 border border-slate-800 ${running >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+
+      const eqCtx = document.getElementById('equityChart').getContext('2d');
+      if (equityChartInstance) equityChartInstance.destroy();
+
+      const lineColor = running >= 0 ? '#10b981' : '#f43f5e';
+      const fillGrad = eqCtx.createLinearGradient(0, 0, 0, 260);
+      fillGrad.addColorStop(0, running >= 0 ? 'rgba(16, 185, 129, 0.28)' : 'rgba(244, 63, 94, 0.28)');
+      fillGrad.addColorStop(1, 'rgba(15, 23, 42, 0.0)');
+
+      equityChartInstance = new Chart(eqCtx, {
+        type: 'line',
+        data: {
+          labels: eqLabels,
+          datasets: [{
+            label: 'Cumulative Net P&L ($)',
+            data: eqValues,
+            borderColor: lineColor,
+            backgroundColor: fillGrad,
+            borderWidth: 2.5,
+            fill: true,
+            tension: 0.25,
+            pointRadius: 4,
+            pointHoverRadius: 6,
+            pointBackgroundColor: '#0f172a',
+            pointBorderColor: lineColor,
+            pointBorderWidth: 2
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#0f172a',
+              borderColor: '#334155',
+              borderWidth: 1,
+              titleColor: '#f8fafc',
+              bodyColor: '#cbd5e1',
+              callbacks: {
+                label: function(ctx) {
+                  const idx = ctx.dataIndex;
+                  const cum = fmtCurrency(ctx.parsed.y, true);
+                  if (idx === 0 || !eqMeta[idx]) return `Cumulative: ${cum}`;
+                  const m = eqMeta[idx];
+                  return [
+                    `Cumulative P&L: ${cum}`,
+                    `Trade P&L: ${fmtCurrency(m.stats.netPnl, true)} (${m.stats.returnPct.toFixed(2)}%)`,
+                    `Date: ${m.trade.exitDate || m.trade.entryDate}`
+                  ];
+                }
+              }
+            }
+          },
+          scales: {
+            x: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: { color: '#94a3b8', font: { size: 11 } }
+            },
+            y: {
+              grid: { color: 'rgba(51, 65, 85, 0.25)' },
+              ticks: {
+                color: '#94a3b8',
+                font: { size: 11 },
+                callback: val => '$' + val
+              }
+            }
+          }
+        }
+      });
+
+      // Breakdown Chart
+      const mode = document.getElementById('breakdownMode').value;
+      const bdCtx = document.getElementById('breakdownChart').getContext('2d');
+      if (breakdownChartInstance) breakdownChartInstance.destroy();
+
+      if (mode === 'outcome') {
+        let w = 0, l = 0, o = 0;
+        trades.forEach(t => {
+          const s = computeTradeStats(t);
+          if (!s.isClosed) o++;
+          else if (s.netPnl >= 0) w++;
+          else l++;
+        });
+
+        breakdownChartInstance = new Chart(bdCtx, {
+          type: 'doughnut',
+          data: {
+            labels: ['Wins', 'Losses', 'Open'],
+            datasets: [{
+              data: [w, l, o],
+              backgroundColor: ['#10b981', '#f43f5e', '#f59e0b'],
+              borderColor: '#0f172a',
+              borderWidth: 3
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '65%',
+            plugins: {
+              legend: {
+                position: 'bottom',
+                labels: { color: '#cbd5e1', font: { size: 11 } }
+              }
+            }
+          }
+        });
+      } else {
+        const map = {};
+        trades.forEach(t => {
+          const s = computeTradeStats(t);
+          if (!s.isClosed) return;
+          const key = mode === 'ticker' ? (t.ticker || 'UNKNOWN') : (t.strategy || 'General');
+          map[key] = (map[key] || 0) + s.netPnl;
+        });
+
+        const entries = Object.entries(map).sort((a, b) => b[1] - a[1]);
+        const labels = entries.map(e => e[0]);
+        const values = entries.map(e => Number(e[1].toFixed(2)));
+        const colors = values.map(v => v >= 0 ? '#10b981' : '#f43f5e');
+
+        breakdownChartInstance = new Chart(bdCtx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [{
+              label: 'Net P&L ($)',
+              data: values,
+              backgroundColor: colors,
+              borderRadius: 6
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+              legend: { display: false }
+            },
+            scales: {
+              x: {
+                grid: { display: false },
+                ticks: { color: '#94a3b8', font: { size: 11 } }
+              },
+              y: {
+                grid: { color: 'rgba(51, 65, 85, 0.25)' },
+                ticks: {
+                  color: '#94a3b8',
+                  font: { size: 11 },
+                  callback: val => '$' + val
+                }
+              }
+            }
+          }
+        });
+      }
+    }
+
+    // Table Rendering
+    function renderTable() {
+      const search = document.getElementById('searchInput').value.trim().toUpperCase();
+      const status = document.getElementById('statusFilter').value;
+      const sort = document.getElementById('sortFilter').value;
+
+      let filtered = trades.filter(t => {
+        const s = computeTradeStats(t);
+        if (search) {
+          const hay = `${t.ticker} ${t.strategy || ''} ${t.notes || ''}`.toUpperCase();
+          if (!hay.includes(search)) return false;
+        }
+        if (status === 'OPEN' && s.isClosed) return false;
+        if (status === 'CLOSED' && !s.isClosed) return false;
+        if (status === 'WIN' && (!s.isClosed || s.netPnl <= 0)) return false;
+        if (status === 'LOSS' && (!s.isClosed || s.netPnl >= 0)) return false;
+        return true;
+      });
+
+      filtered.sort((a, b) => {
+        const sa = computeTradeStats(a);
+        const sb = computeTradeStats(b);
+        if (sort === 'OLDEST') {
+          return (a.entryDate || '').localeCompare(b.entryDate || '') || (a.createdAt || 0) - (b.createdAt || 0);
+        }
+        if (sort === 'HIGHEST_PNL') {
+          return (sb.isClosed ? sb.netPnl : -Infinity) - (sa.isClosed ? sa.netPnl : -Infinity);
+        }
+        if (sort === 'LOWEST_PNL') {
+          return (sa.isClosed ? sa.netPnl : Infinity) - (sb.isClosed ? sb.netPnl : Infinity);
+        }
+        // NEWEST default
+        return (b.entryDate || '').localeCompare(a.entryDate || '') || (b.createdAt || 0) - (a.createdAt || 0);
+      });
+
+      document.getElementById('ledgerCountBadge').textContent = filtered.length;
+      const tbody = document.getElementById('tradesTableBody');
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="11" class="py-10 text-center text-slate-500 text-sm">
+              No trades match your current filter. Log a trade above to get started.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(t => {
+        const s = computeTradeStats(t);
+        const sideBadge = t.side === 'SHORT'
+          ? '<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-purple-500/15 text-purple-300 border border-purple-500/20">SHORT</span>'
+          : '<span class="px-2 py-0.5 rounded text-[11px] font-semibold bg-sky-500/15 text-sky-300 border border-sky-500/20">LONG</span>';
+
+        const exitCell = s.isClosed
+          ? `<span class="font-mono-num text-slate-200">${fmtCurrency(Number(t.exitPrice))}</span>`
+          : `<button onclick="openClosePosModal('${t.id}')" class="px-2 py-0.5 rounded text-xs font-medium bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 transition">Set Exit $</button>`;
+
+        const pnlCell = s.isClosed
+          ? `<span class="font-mono-num font-semibold ${s.netPnl >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${fmtCurrency(s.netPnl, true)}</span>`
+          : `<span class="text-xs font-medium text-amber-400">OPEN</span>`;
+
+        const pctCell = s.isClosed
+          ? `<span class="font-mono-num text-xs ${s.returnPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${s.returnPct >= 0 ? '+' : ''}${s.returnPct.toFixed(2)}%</span>`
+          : `<span class="text-xs text-slate-500">--</span>`;
+
+        return `
+          <tr class="hover:bg-slate-800/40 transition">
+            <td class="py-3 px-4 text-xs text-slate-400 font-mono-num whitespace-nowrap">
+              <div>${t.entryDate || '-'}</div>
+              ${t.exitDate ? `<div class="text-[10px] text-slate-500">→ ${t.exitDate}</div>` : ''}
+            </td>
+            <td class="py-3 px-3 font-bold text-white font-mono-num">${t.ticker}</td>
+            <td class="py-3 px-3">${sideBadge}</td>
+            <td class="py-3 px-3 text-right font-mono-num text-slate-300">${Number(t.qty).toLocaleString()}</td>
+            <td class="py-3 px-3 text-right font-mono-num text-slate-200">${fmtCurrency(Number(t.entryPrice))}</td>
+            <td class="py-3 px-3 text-right">${exitCell}</td>
+            <td class="py-3 px-3 text-right font-mono-num text-slate-400 text-xs">${fmtCurrency(s.costBasis)}</td>
+            <td class="py-3 px-3 text-right">${pnlCell}</td>
+            <td class="py-3 px-3 text-right">${pctCell}</td>
+            <td class="py-3 px-3">
+              <span class="inline-block px-2 py-0.5 rounded-md bg-slate-800 text-slate-300 text-xs">${t.strategy || 'General'}</span>
+            </td>
+            <td class="py-3 px-4 text-right whitespace-nowrap space-x-1">
+              ${t.notes ? `<button onclick="viewNotes('${t.id}')" class="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-emerald-400 transition" title="View Notes">📝</button>` : ''}
+              <button onclick="openTradeModal('${t.id}')" class="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-white transition" title="Edit Trade">✏️</button>
+              <button onclick="deleteTrade('${t.id}')" class="p-1.5 rounded hover:bg-slate-800 text-slate-400 hover:text-rose-400 transition" title="Delete Trade">🗑️</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // CSV Export & Import
+    function exportCSV() {
+      const headers = ['id','ticker','assetClass','side','qty','entryPrice','exitPrice','fees','entryDate','exitDate','stopLoss','takeProfit','strategy','notes'];
+      const rows = trades.map(t => headers.map(h => {
+        const val = t[h] === null || t[h] === undefined ? '' : String(t[h]);
+        return `"${val.replace(/"/g, '""')}"`;
+      }).join(','));
+
+      const csv = [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tradeflow_trades_${getTodayISO()}.csv`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('csvImportInput').addEventListener('change', function(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(evt) {
+        const text = evt.target.result;
+        const lines = text.split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) return;
+
+        const parseLine = (line) => {
+          const res = [];
+          let cur = '', inQuotes = false;
+          for (let i = 0; i < line.length; i++) {
+            const ch = line[i];
+            if (ch === '"') {
+              if (inQuotes && line[i + 1] === '"') { cur += '"'; i++; }
+              else inQuotes = !inQuotes;
+            } else if (ch === ',' && !inQuotes) {
+              res.push(cur); cur = '';
+            } else {
+              cur += ch;
+            }
+          }
+          res.push(cur);
+          return res;
+        };
+
+        const headers = parseLine(lines[0]);
+        const imported = [];
+        for (let i = 1; i < lines.length; i++) {
+          const cols = parseLine(lines[i]);
+          if (cols.length < 5) continue;
+          const obj = {};
+          headers.forEach((h, idx) => obj[h] = cols[idx] ?? '');
+          imported.push({
+            id: obj.id || ('imp-' + Date.now() + '-' + i),
+            ticker: (obj.ticker || 'UNKNOWN').toUpperCase(),
+            assetClass: obj.assetClass || 'ETF / Stock',
+            side: obj.side === 'SHORT' ? 'SHORT' : 'LONG',
+            qty: parseFloat(obj.qty) || 0,
+            entryPrice: parseFloat(obj.entryPrice) || 0,
+            exitPrice: obj.exitPrice !== '' ? parseFloat(obj.exitPrice) : null,
+            fees: parseFloat(obj.fees) || 0,
+            entryDate: obj.entryDate || getTodayISO(),
+            exitDate: obj.exitDate || '',
+            stopLoss: obj.stopLoss !== '' ? parseFloat(obj.stopLoss) : null,
+            takeProfit: obj.takeProfit !== '' ? parseFloat(obj.takeProfit) : null,
+            strategy: obj.strategy || 'General',
+            notes: obj.notes || '',
+            createdAt: Date.now() + i
+          });
+        }
+
+        if (imported.length > 0) {
+          trades = imported;
+          saveTrades();
+          renderAll();
+          alert(`Successfully imported ${imported.length} trades.`);
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    function renderAll() {
+      renderKPIs();
+      renderCharts();
+      renderTable();
+    }
+
+    loadTrades();
+    renderAll();
+  </script>
+<script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
+</body>
+</html>
